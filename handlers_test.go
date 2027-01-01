@@ -268,6 +268,13 @@ func TestAuthMiddleware(t *testing.T) {
 		resp.Body.Close()
 	}
 
+	// HEAD /login returns 200 OK without triggering password check.
+	resp, err = noRedirect.Head(srv.URL + "/login")
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 for HEAD /login, got resp=%v err=%v", resp, err)
+	}
+	resp.Body.Close()
+
 	// Wrong password returns 401.
 	resp, err = noRedirect.PostForm(srv.URL+"/login", url.Values{"password": {"wrong"}})
 	if err != nil || resp.StatusCode != http.StatusUnauthorized {
