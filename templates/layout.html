@@ -1,0 +1,14 @@
+{{define "nav"}}
+<header class="topbar">
+  <a class="brand" href="/">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>ullage</span>
+  </a>
+  <nav class="topnav" aria-label="Primary">
+    <a href="/" class="{{if eq . "scan"}}active{{end}}">Scan</a>
+    <a href="/sessions" class="{{if eq . "sessions"}}active{{end}}">Sessions</a>
+    <a href="/catalog" class="{{if eq . "catalog"}}active{{end}}">Catalog</a>
+    <a href="/accuracy" class="{{if eq . "accuracy"}}active{{end}}">Accuracy</a>
+  </nav>
+</header>
+{{end}}

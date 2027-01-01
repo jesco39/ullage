@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly, so new vulnerabilities are caught even when nothing changes.
+  schedule:
+    - cron: "17 13 * * 1"
+  # Adds a button to run this by hand, since GitHub can delay or skip scheduled runs.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check formatting
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "These files are not gofmt-clean:"
+            echo "$unformatted"
+            gofmt -d .
+            exit 1
+          fi
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Vulnerability check
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          govulncheck ./...
+
+  deploy:
+    needs: build
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-ullage
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build Linux binary
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ullage-linux .
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/62562760221/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: ullage-deployer@jesco39-com.iam.gserviceaccount.com
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Deploy binary to dunnage
+        run: |
+          gcloud compute scp --quiet \
+            --zone=us-central1-a \
+            --project=jesco39-com \
+            --ssh-key-expire-after=5m \
+            ullage-linux ullage-deploy@dunnage:ullage-linux
+
+          gcloud compute ssh --quiet \
+            --zone=us-central1-a \
+            --project=jesco39-com \
+            --ssh-key-expire-after=5m \
+            ullage-deploy@dunnage \
+            --command="sudo install -o ullage -g ullage -m 0755 ~/ullage-linux /opt/ullage/ullage.new && sudo mv -f /opt/ullage/ullage.new /opt/ullage/ullage && rm -f ~/ullage-linux && sudo systemctl restart ullage && sudo systemctl is-active --quiet ullage"
+
+      - name: Health check
+        run: |
+          curl --fail --location --silent --show-error \
+            --retry 5 --retry-delay 2 --retry-connrefused \
+            https://ullage.jesco39.com/ > /dev/null

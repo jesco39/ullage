@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sessions — ullage</title>
+  <meta name="theme-color" content="#14110f">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  {{template "nav" .Nav}}
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1>Inventory Sessions</h1>
+        <p class="muted">Group scans into sessions and export spreadsheet-ready CSVs.</p>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>Start New Session</h2>
+      <form action="/sessions" method="post" class="inline-form">
+        <input type="hidden" name="redirect" value="sessions">
+        <input type="text" name="name" class="input" placeholder="e.g., Home Bar Test Run" required>
+        <input type="text" name="notes" class="input" placeholder="Optional notes">
+        <button type="submit" class="btn btn-primary">Create Session</button>
+      </form>
+    </section>
+
+    <section class="card">
+      {{if .Sessions}}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>Started</th>
+              <th>Confirmed</th>
+              <th>Pending</th>
+              <th>Scans</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Sessions}}
+            <tr>
+              <td>
+                <a href="/sessions/{{.ID}}" class="link-strong">{{.Name}}</a>
+                {{if .Notes}}<div class="muted small">{{.Notes}}</div>{{end}}
+              </td>
+              <td class="muted small">{{shortTime .StartedAt}}</td>
+              <td><strong>{{.ConfirmedCount}}</strong></td>
+              <td>{{.PendingCount}}</td>
+              <td>{{.ScanCount}}</td>
+              <td class="right actions-cell">
+                <a href="/?session={{.ID}}" class="btn btn-primary btn-xs">Scan</a>
+                <a href="/sessions/{{.ID}}/export.csv" class="btn btn-secondary btn-xs">CSV</a>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="muted">No sessions yet.</p>
+      {{end}}
+    </section>
+  </main>
+</body>
+</html>
