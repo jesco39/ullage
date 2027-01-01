@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Catalog — ullage</title>
+  <meta name="theme-color" content="#14110f">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  {{template "nav" .Nav}}
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1>SKU Catalog</h1>
+        <p class="muted">{{len .SKUs}} bottles loaded for catalog-grounded Gemini matching.</p>
+      </div>
+      <a href="/catalog/template.csv" class="btn btn-secondary btn-sm">Download CSV Template</a>
+    </div>
+
+    {{if .Message}}<div class="alert alert-ok">{{.Message}}</div>{{end}}
+    {{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
+
+    <section class="card grid-2">
+      <div>
+        <h2>Import CSV</h2>
+        <p class="muted small">Headers matched by name (e.g., <code>sku_code, name, brand, category, size_ml, is_opaque, geometry_notes</code>). Re-importing updates existing SKUs.</p>
+        <form action="/catalog/import" method="post" enctype="multipart/form-data" class="stack-form">
+          <input type="file" name="csv" accept=".csv,text/csv" class="input" required>
+          <button type="submit" class="btn btn-primary">Upload &amp; Import</button>
+        </form>
+      </div>
+
+      <div>
+        <h2>Add Bottle</h2>
+        <form action="/catalog/add" method="post" class="stack-form">
+          <div class="form-row">
+            <input type="text" name="name" class="input" placeholder="Bottle name *" required>
+            <input type="text" name="sku_code" class="input" placeholder="SKU code (auto if blank)">
+          </div>
+          <div class="form-row">
+            <input type="text" name="brand" class="input" placeholder="Brand / Distillery">
+            <input type="text" name="category" class="input" placeholder="Category (Bourbon, Gin…)">
+          </div>
+          <div class="form-row">
+            <input type="text" name="size_ml" class="input" placeholder="Size (750ml, 1L…)" value="750">
+            <label class="checkbox-label">
+              <input type="checkbox" name="is_opaque" value="1">
+              <span>Opaque / ceramic bottle</span>
+            </label>
+          </div>
+          <input type="text" name="geometry_notes" class="input" placeholder="Optional geometry notes (e.g., thick punt, tall neck)">
+          <button type="submit" class="btn btn-secondary">Save SKU</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Loaded SKUs</h2>
+      {{if .SKUs}}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Size</th>
+              <th>Flags</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .SKUs}}
+            <tr>
+              <td><code>{{.SKUCode}}</code></td>
+              <td>
+                <strong>{{.Name}}</strong>
+                {{if .Brand}}<div class="muted small">{{.Brand}}</div>{{end}}
+                {{if .GeometryNotes}}<div class="muted small">{{.GeometryNotes}}</div>{{end}}
+              </td>
+              <td>{{if .Category}}{{.Category}}{{else}}<span class="muted">—</span>{{end}}</td>
+              <td>{{.SizeML}}ml</td>
+              <td>{{if .IsOpaque}}<span class="badge badge-warn">Opaque</span>{{end}}</td>
+              <td class="right">
+                <form action="/catalog/{{.ID}}/delete" method="post" onsubmit="return confirm('Delete this SKU?');">
+                  <button type="submit" class="btn btn-ghost btn-xs">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="muted">No SKUs yet. Import a CSV or add a bottle above.</p>
+      {{end}}
+    </section>
+  </main>
+</body>
+</html>

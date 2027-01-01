@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sign in — ullage</title>
+  <meta name="theme-color" content="#14110f">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="container" style="max-width: 400px; margin-top: 12vh;">
+    <section class="card">
+      <div class="brand" style="margin-bottom: 16px;">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>ullage</span>
+      </div>
+      <p class="muted small" style="margin-bottom: 14px;">Enter password to access inventory.</p>
+      {{if .Error}}
+      <div class="alert alert-error" style="margin-bottom: 12px;">{{.Error}}</div>
+      {{end}}
+      <form method="post" action="/login" class="stack-form">
+        <label for="password" class="field-label">Password</label>
+        <input id="password" type="password" name="password" class="input" autocomplete="current-password" autofocus required>
+        <button type="submit" class="btn btn-primary btn-lg" style="margin-top: 4px;">Sign in</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

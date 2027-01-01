@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Accuracy — ullage</title>
+  <meta name="theme-color" content="#14110f">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  {{template "nav" .Nav}}
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1>POC Accuracy Benchmark</h1>
+        <p class="muted">AI estimate vs. confirmed tenthing across your collection.</p>
+      </div>
+      <form method="get" action="/accuracy" class="inline-form">
+        <select name="session" class="select" onchange="this.form.submit()">
+          <option value="">All sessions</option>
+          {{range .Sessions}}
+          <option value="{{.ID}}" {{if eq .ID $.SessionID}}selected{{end}}>{{.Name}}</option>
+          {{end}}
+        </select>
+      </form>
+    </div>
+
+    {{if eq .Stats.TotalConfirmed 0}}
+    <section class="card">
+      <p class="muted">No confirmed scans yet. Scan and confirm a few bottles to start measuring SKU hit rate and tenthing accuracy.</p>
+      <a href="/" class="btn btn-primary btn-sm">Start Scanning</a>
+    </section>
+    {{else}}
+    <section class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-label">Confirmed Scans</span>
+        <strong class="stat-val">{{.Stats.TotalConfirmed}}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">SKU Match Rate</span>
+        <strong class="stat-val">{{fmtPct .Stats.SKUMatchRate}}</strong>
+        <span class="muted small">{{.Stats.SKUMatched}} / {{.Stats.TotalConfirmed}} matched</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Mean Abs Error</span>
+        <strong class="stat-val">{{fmtMAE .Stats.MAE}}</strong>
+        <span class="muted small">in tenths (0.0–1.0)</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Exact / ±0.1</span>
+        <strong class="stat-val">{{fmtPct .Stats.ExactPct}} / {{fmtPct .Stats.WithinOnePct}}</strong>
+        <span class="muted small">{{fmtPct .Stats.OverrideRate}} overridden</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Single Bottle vs. Shelf Scan</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mode</th>
+              <th class="right">Count</th>
+              <th class="right">SKU Match</th>
+              <th class="right">MAE</th>
+              <th class="right">Exact</th>
+              <th class="right">Within ±0.1</th>
+              <th class="right">Avg Latency</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Stats.ByMode}}
+            <tr>
+              <td><span class="badge">{{.Mode}}</span></td>
+              <td class="right">{{.Count}}</td>
+              <td class="right">{{fmtPct .SKUMatchRate}}</td>
+              <td class="right">{{fmtMAE .MAE}}</td>
+              <td class="right">{{fmtPct .ExactPct}}</td>
+              <td class="right">{{fmtPct .WithinOnePct}}</td>
+              <td class="right">{{fmtMS .AvgLatencyMS}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>By Opacity</h2>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th class="right">Count</th>
+              <th class="right">MAE</th>
+              <th class="right">Within ±0.1</th>
+              <th class="right">Overridden</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Stats.ByOpacity}}
+            <tr>
+              <td>{{.Label}}</td>
+              <td class="right">{{.Count}}</td>
+              <td class="right">{{fmtMAE .MAE}}</td>
+              <td class="right">{{fmtPct .WithinOnePct}}</td>
+              <td class="right">{{fmtPct .OverridePct}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>By Spirit Category</h2>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="right">Count</th>
+              <th class="right">MAE</th>
+              <th class="right">Within ±0.1</th>
+              <th class="right">Overridden</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Stats.ByCategory}}
+            <tr>
+              <td>{{.Label}}</td>
+              <td class="right">{{.Count}}</td>
+              <td class="right">{{fmtMAE .MAE}}</td>
+              <td class="right">{{fmtPct .WithinOnePct}}</td>
+              <td class="right">{{fmtPct .OverridePct}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {{if .Stats.Discrepancies}}
+    <section class="card">
+      <h2>Largest Discrepancies</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>Bottle</th>
+              <th>Mode</th>
+              <th class="right">AI</th>
+              <th class="right">Final</th>
+              <th class="right">Error</th>
+              <th>Confidence / Cue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Stats.Discrepancies}}
+            <tr>
+              <td>
+                {{if .PhotoPath}}
+                <a href="/photos/{{.PhotoPath}}" target="_blank" rel="noopener">
+                  <img src="/photos/{{.PhotoPath}}" alt="Bottle scan" class="thumb">
+                </a>
+                {{end}}
+              </td>
+              <td>
+                <strong>{{.DisplayName}}</strong>
+                {{if .SKUCode}}<div class="muted small"><code>{{.SKUCode}}</code></div>{{end}}
+              </td>
+              <td><span class="badge">{{.Mode}}</span></td>
+              <td class="right">{{fmtTenth .AIEstimate}}</td>
+              <td class="right"><strong>{{fmtTenth .FinalValue}}</strong></td>
+              <td class="right"><span class="badge badge-warn">{{fmtTenth .AbsError}}</span></td>
+              <td class="small">
+                <span class="badge">{{.Confidence}}</span>
+                {{if .IsOpaque}}<span class="badge badge-warn">opaque</span>{{end}}
+                <div class="muted">{{.VisualCue}}</div>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {{end}}
+    {{end}}
+  </main>
+</body>
+</html>

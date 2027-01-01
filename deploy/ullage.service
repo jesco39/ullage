@@ -1,0 +1,23 @@
+[Unit]
+Description=ullage spirits bar inventory
+After=network.target
+
+[Service]
+Type=simple
+User=ullage
+Group=ullage
+WorkingDirectory=/opt/ullage
+ExecStart=/opt/ullage/ullage
+EnvironmentFile=/opt/ullage/.env
+Restart=always
+RestartSec=5
+
+# The DB, photos and .env are all under WorkingDirectory; nothing else on the
+# box needs to be writable.
+ProtectSystem=strict
+ReadWritePaths=/opt/ullage
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

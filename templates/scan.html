@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scan — ullage</title>
+  <meta name="theme-color" content="#14110f">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  {{template "nav" .Nav}}
+
+  <main class="container">
+    {{if not .VisionEnabled}}
+    <div class="alert alert-warn">
+      <strong>GEMINI_API_KEY is not configured.</strong> Add it to <code>.env</code> and restart <code>ullage</code> to enable bottle scanning. You can still manage your catalog and sessions.
+    </div>
+    {{end}}
+
+    <section class="card session-bar">
+      <div class="session-select-row">
+        <div class="session-meta">
+          <label for="session-select" class="field-label">Active session</label>
+          <select id="session-select" class="select">
+            {{range .Sessions}}
+            <option value="{{.ID}}" {{if eq .ID $.ActiveSession.ID}}selected{{end}}>{{.Name}}</option>
+            {{end}}
+          </select>
+        </div>
+        <div class="session-actions">
+          <div class="count-pill" title="Confirmed bottles in this session">
+            <span id="session-confirmed-count">{{.ActiveSession.ConfirmedCount}}</span>
+            <small>counted</small>
+          </div>
+          <button type="button" id="toggle-new-session" class="btn btn-secondary btn-sm">+ New</button>
+          <a href="/sessions/{{.ActiveSession.ID}}" class="btn btn-ghost btn-sm">View</a>
+        </div>
+      </div>
+
+      <form id="new-session-form" class="new-session-form" action="/sessions" method="post" hidden>
+        <input type="text" name="name" class="input" placeholder="Session name (e.g., Home Bar Dec 31)" required>
+        <button type="submit" class="btn btn-primary btn-sm">Create</button>
+        <button type="button" id="cancel-new-session" class="btn btn-ghost btn-sm">Cancel</button>
+      </form>
+    </section>
+
+    <section id="capture-card" class="card">
+      <div id="retake-banner" class="retake-banner" hidden>
+        <span>Retaking shelf bottle as a single shot…</span>
+        <button type="button" id="cancel-retake" class="btn btn-ghost btn-sm">Cancel</button>
+      </div>
+
+      <div class="mode-toggle" role="tablist" aria-label="Capture mode">
+        <button type="button" class="mode-btn active" data-mode="single" role="tab" aria-selected="true">Single Bottle</button>
+        <button type="button" class="mode-btn" data-mode="shelf" role="tab" aria-selected="false">Shelf Scan</button>
+      </div>
+
+      <p id="mode-hint" class="mode-hint">
+        Hold the bottle at <strong>eye level</strong> so the liquid line isn't distorted by angle. Clear lighting behind clear spirits helps.
+      </p>
+
+      <div class="capture-actions">
+        <label class="btn btn-primary btn-lg capture-btn">
+          <span id="camera-btn-label">Take Photo</span>
+          <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
+        </label>
+        <label class="btn btn-secondary capture-btn">
+          <span>Choose from Library</span>
+          <input id="library-input" type="file" accept="image/*" hidden>
+        </label>
+      </div>
+
+      <div class="model-foot">
+        <span>Model: <code>{{.ModelName}}</code></span>
+        <span>Precision: <code>0.1</code> tenths</span>
+        <span>Catalog: <strong>{{len .SKUs}}</strong> SKUs</span>
+      </div>
+    </section>
+
+    <section id="loading-card" class="card loading-card" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <strong id="loading-title">Analyzing bottle…</strong>
+        <p class="muted">Sending photo to Gemini (<span id="loading-elapsed">0.0s</span>)</p>
+      </div>
+    </section>
+
+    <div id="scan-error" class="alert alert-error" hidden></div>
+    <div id="scan-toast" class="alert alert-ok" hidden></div>
+
+    <section id="review-area" hidden></section>
+  </main>
+
+  <script>
+    window.ULLAGE_CONFIG = {
+      sessionId: {{.ActiveSession.ID}},
+      confirmedCount: {{.ActiveSession.ConfirmedCount}}
+    };
+    window.ULLAGE_SKUS = {{.SKUs}} || [];
+  </script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

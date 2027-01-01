@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{.Session.Name}} — ullage</title>
+  <meta name="theme-color" content="#14110f">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  {{template "nav" .Nav}}
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1>{{.Session.Name}}</h1>
+        <p class="muted">Started {{shortTime .Session.StartedAt}}{{if .Session.Notes}} · {{.Session.Notes}}{{end}}</p>
+      </div>
+      <div class="btn-group">
+        <a href="/?session={{.Session.ID}}" class="btn btn-primary btn-sm">Continue Scanning</a>
+        <a href="/sessions/{{.Session.ID}}/export.csv" class="btn btn-secondary btn-sm">Export Inventory CSV</a>
+        <a href="/sessions/{{.Session.ID}}/benchmark.csv" class="btn btn-ghost btn-sm">Benchmark CSV</a>
+      </div>
+    </div>
+
+    <section class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-label">Confirmed</span>
+        <strong class="stat-val">{{.Session.ConfirmedCount}}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">SKU Match Rate</span>
+        <strong class="stat-val">{{if .Stats.TotalConfirmed}}{{fmtPct .Stats.SKUMatchRate}}{{else}}—{{end}}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Mean Abs Error</span>
+        <strong class="stat-val">{{if .Stats.TotalConfirmed}}{{fmtMAE .Stats.MAE}}{{else}}—{{end}}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Within ±0.1</span>
+        <strong class="stat-val">{{if .Stats.TotalConfirmed}}{{fmtPct .Stats.WithinOnePct}}{{else}}—{{end}}</strong>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Inventory Summary (Spreadsheet Export)</h2>
+      {{if .Summary}}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Bottle</th>
+              <th>Category</th>
+              <th>Size</th>
+              <th class="right">Remaining</th>
+              <th class="right">Bottles</th>
+              <th class="right">Overrides</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Summary}}
+            <tr>
+              <td>{{if .SKUCode}}<code>{{.SKUCode}}</code>{{else}}<span class="badge badge-warn">Unmatched</span>{{end}}</td>
+              <td>
+                <strong>{{.Name}}</strong>
+                {{if .Brand}}<div class="muted small">{{.Brand}}</div>{{end}}
+              </td>
+              <td>{{if .Category}}{{.Category}}{{else}}<span class="muted">—</span>{{end}}</td>
+              <td>{{.SizeML}}ml</td>
+              <td class="right"><strong>{{fmtTenth .Remaining}}</strong></td>
+              <td class="right">{{.BottlesCounted}}</td>
+              <td class="right">{{.OverriddenCount}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="muted">No confirmed bottles yet. Head to <a href="/?session={{.Session.ID}}">Scan</a> to add your first bottle.</p>
+      {{end}}
+    </section>
+
+    <section class="card">
+      <h2>Individual Counts</h2>
+      {{if .Counts}}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>Bottle</th>
+              <th>Mode</th>
+              <th class="right">AI</th>
+              <th class="right">Final</th>
+              <th>Status</th>
+              <th>Cue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Counts}}
+            <tr>
+              <td>
+                {{if .PhotoPath}}
+                <a href="/photos/{{.PhotoPath}}" target="_blank" rel="noopener">
+                  <img src="/photos/{{.PhotoPath}}" alt="Bottle scan" class="thumb">
+                </a>
+                {{end}}
+              </td>
+              <td>
+                <strong>{{if .SKUName}}{{.SKUName}}{{else}}{{.DetectedName}}{{end}}</strong>
+                {{if .SKUCode}}<div class="muted small"><code>{{.SKUCode}}</code></div>{{end}}
+              </td>
+              <td><span class="badge">{{.Mode}}</span></td>
+              <td class="right">{{fmtTenth .AIEstimate}}</td>
+              <td class="right">
+                <strong>{{fmtTenth .FinalValue}}</strong>
+                {{if .WasOverridden}}<div class="badge badge-warn small">edited</div>{{end}}
+              </td>
+              <td>
+                {{if eq .Status "confirmed"}}<span class="badge badge-ok">confirmed</span>{{else}}<span class="badge">{{.Status}}</span>{{end}}
+                {{if .IsOpaque}}<span class="badge badge-warn">opaque</span>{{end}}
+              </td>
+              <td class="muted small">{{.VisualCue}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="muted">No counts recorded yet.</p>
+      {{end}}
+    </section>
+  </main>
+</body>
+</html>
